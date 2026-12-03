@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "bluefile_b3": "b3:6af3548ff33e24aa30b873b82af815672aae02c37a23853c9b240af52c441721",
+  "bluefile_b3": "b3:44a2b03f25ebc55eb81c06e0ddc62d1e9937cf8ef54223eddfb0c6c67169e2a2",
   "manifest": {
     "schema": 1,
     "name": "bidama-kitei",
@@ -19,7 +19,8 @@
         "inputs": [
           "bidamas",
           "heni"
-        ]
+        ],
+        "stage": "ci"
       }
     },
     "apps": {},
