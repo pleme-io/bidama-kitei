@@ -1,8 +1,9 @@
 [
   {"name": "named matches the id", "file": "kitei.b", "find": "find(rules, (r) -> r.id == id)", "replace": "find(rules, (r) -> r.id != id)"},
   {"name": "an unknown id has no switch", "file": "kitei.b", "find": "  if r.nil?\n    nil\n", "replace": "  if r.nil?\n    \"none\"\n"},
-  {"name": "shipped keeps only shipped rules", "file": "kitei.b", "find": "r.state == :shipped", "replace": "r.state != :refused"},
+  {"name": "shipped keeps only the shipped and opt-in rules", "file": "kitei.b", "find": "filter((r) -> member?(r.state, %i[shipped opt_in]), rules)", "replace": "filter((r) -> r.state != :refused, rules)"},
   {"name": "R4 is switched by BLUE_FOLD", "file": "kitei.b", "find": "\"BLUE_FOLD=off\",", "replace": "\"BLUE_FUSE=off\","},
   {"name": "a rule fires only on its whole body", "file": "kitei.b", "find": "every?((f) -> member?(f, held), r.needs)", "replace": "any?((f) -> member?(f, held), r.needs)"},
-  {"name": "a rule that is not shipped never fires", "file": "kitei.b", "find": "r.nil? or r.state != :shipped", "replace": "r.nil?"}
+  {"name": "a rule that is not shipped never fires", "file": "kitei.b", "find": "r.nil? or not member?(r.state, %i[shipped opt_in])", "replace": "r.nil?"},
+  {"name": "opt_in keeps only the opt-in rules", "file": "kitei.b", "find": "filter((r) -> r.state == :opt_in, rules)", "replace": "filter((r) -> r.state != :folded, rules)"}
 ]

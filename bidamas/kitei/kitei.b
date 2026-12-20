@@ -7,7 +7,7 @@ kitei (既定) — defaults: the registry of the rules by which blue picks a def
 use("retsu", %i[first size])
 
 @doc """
-rule: one rule of the default cascade. `needs` is its body: the facts that must all hold of a definition for the rule to fire (a Horn clause), each a keyword the runtime computes. `state` is :shipped, :folded (its lever lives in another rule, named in `lever`) or :refused (measured, and the ratchet kept it out).
+rule: one rule of the default cascade. `needs` is its body: the facts that must all hold of a definition for the rule to fire (a Horn clause), each a keyword the runtime computes. `state` is :shipped, :opt_in (shipped, but it fires only when its switch holds the value it names: the lever costs more than it saves on most programs, so a program asks for it), :folded (its lever lives in another rule, named in `lever`) or :refused (measured, and the ratchet kept it out). The switch of a shipped rule names the value that turns it off; the switch of an :opt_in rule names the value that turns it on.
 
     rule("R0", [:pure], "a fact", "a lever", "a receipt", "BLUE_X=off", :shipped, "a test").id #=> "R0"
 """
@@ -36,8 +36,8 @@ def rules()
       "a pure definition that calls itself at two or more places",
       "its calls are answered from a table",
       "door receipt",
-      "BLUE_MEMO=off",
-      :shipped,
+      "BLUE_MEMO=plan",
+      :opt_in,
       "tests/door.rs"
     ),
     rule(
@@ -96,8 +96,8 @@ def rules()
       "a pure definition with a stored result that cost 20 ms or more",
       "its calls are answered from the store",
       "door receipt",
-      "BLUE_MEMO=off",
-      :shipped,
+      "BLUE_MEMO=plan",
+      :opt_in,
       "tests/fleet_memo.rs"
     ),
     rule(
@@ -156,8 +156,8 @@ def rules()
       "a pure definition of a program whose last run evaluated for 20 ms or more",
       "its results are recorded to the store with their cost, so R8 answers the costly ones from the next run",
       "door receipt",
-      "BLUE_MEMO=off",
-      :shipped,
+      "BLUE_MEMO=plan",
+      :opt_in,
       "tests/fleet_memo.rs"
     ),
     rule(
@@ -258,23 +258,32 @@ def switch_of(id)
 end
 
 @doc """
-shipped: the ids of the rules a run applies today.
+opt_in: the ids of the shipped rules a program turns on by their switch.
+
+    opt_in #=> ["R2", "R8", "R14"]
+"""
+def opt_in()
+  map((r) -> r.id, filter((r) -> r.state == :opt_in, rules))
+end
+
+@doc """
+shipped: the ids of the rules a run applies today, by default or on request.
 
     first(shipped) #=> "R1"
 """
 def shipped()
-  map((r) -> r.id, filter((r) -> r.state == :shipped, rules))
+  map((r) -> r.id, filter((r) -> member?(r.state, %i[shipped opt_in]), rules))
 end
 
 @doc """
-fires?: whether the rule `id` fires on a definition whose facts are `held`: the rule is shipped and every fact it needs is held.
+fires?: whether the rule `id` fires on a definition whose facts are `held`: the rule is shipped (by default or on request) and every fact it needs is held. Whether an :opt_in rule was requested is the runtime's to read from its switch.
 
     fires?("R2", %i[pure self_overlapping]) #=> true
     fires?("R2", [:self_overlapping]) #=> false
 """
 def fires?(id, held)
   r = named(id)
-  if r.nil? or r.state != :shipped
+  if r.nil? or not member?(r.state, %i[shipped opt_in])
     false
   else
     every?((f) -> member?(f, held), r.needs)
@@ -284,7 +293,10 @@ end
 test "every rule has a distinct id in order, and a state blue knows"
   ids = map((r) -> r.id, rules)
   assert ids == map((n) -> "R#{n}", range(1, 22))
-  assert every?((r) -> member?(r.state, %i[shipped folded refused]), rules)
+  assert every?(
+    (r) -> member?(r.state, %i[shipped opt_in folded refused]),
+    rules
+  )
 end
 
 test "a rule with a switch names a BLUE variable and the value that turns it off"
@@ -302,6 +314,12 @@ test "the rules that are not shipped are R6, folded into R7, and R11, refused"
   assert not member?("R11", shipped)
   assert named("R6").state == :folded
   assert named("R11").state == :refused
+end
+
+test "the memo rules are opt-in: a program asks for them with BLUE_MEMO=plan"
+  assert opt_in == %w[R2 R8 R14]
+  assert every?((id) -> switch_of(id) == "BLUE_MEMO=plan", opt_in)
+  assert member?("R2", shipped)
 end
 
 test "an unknown id names no rule and no switch"
